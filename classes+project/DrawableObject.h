@@ -17,8 +17,6 @@ public:
 
     void setID(unsigned int newID) { id_ = newID; }
 
-    unsigned int getID() const { return id_; }
-
 private:
     const Model* model_;
     const ShaderProgram* shader_;

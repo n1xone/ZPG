@@ -1,15 +1,9 @@
-1. Splneno - Picking
-  a)Kazdy objekt ma vlastni ID ve stencil bufferu.
-  b)Po kliknuti prectu ID pomoci glReadPixels a vypisu ho do konzole.
+1. Kubicka Bezierova krivka — Splneno
+Objekt se pohybuje po kubicke Bezierove krivce zadane ctyrmi body pomoci M + kliknuti. Body jsou zobrazeny jako koule a lze je presouvat levym tlacitkem mysi, cimz se meni trajektorie.
 
-2. Splneno - Unproject
-  a)Pomoci glm::unProject prevedu pozici kurzoru a hloubku na bod ve svete.
-  b)T + klik vlozi na toto misto strom.
+2. Bezierova spline krivka — Nesplneno
 
-3. Splneno - Pohyb a interakce
-  a) M + dva kliky urci body A a B. Koule se pohybuje podle
-     P(t) = A + t * (B - A), t jde od 0 do 1 a zpet.
-  b) Klik vybere kouli nebo strom, Delete vybrany pridany objekt smaze.
-  c) T slouzi k vlozeni stromu, M k zadani pohybu.
-     Klik bez techto klaves vypise ID, hloubku a souradnice bodu.
-  d) Funguje v lese (3), ucebne EB408 (F2) a na terenu (F3).
+3. Derivace Bezierovy krivky — Nesplneno
+
+4. Vykreslovani pomoci instancovani — Castecne splneno
+Stromy a kere se vykresluji pomoci glDrawArraysInstanced. Matice instanci jsou ulozeny v samostatnem VBO. Scena obsahuje 74 stromu a 1000 keru; trava a demonstrace 10000 instanci chybi.

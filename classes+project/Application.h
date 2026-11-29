@@ -20,6 +20,7 @@ private:
     Window window_;
     Scene scene_;
 
+    bool fWasPressed_ = false;
     bool pickRequested_ = false;
     double clickX_ = 0.0;
     double clickY_ = 0.0;

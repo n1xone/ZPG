@@ -30,10 +30,6 @@ Window::Window()
 
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 
-    int width, height;
-    glfwGetFramebufferSize(window_, &width, &height);
-    glViewport(0, 0, width, height);
-
     std::printf("OpenGL Version: %s\n", glGetString(GL_VERSION));
     std::printf("Vendor: %s\n", glGetString(GL_VENDOR));
     std::printf("Renderer: %s\n", glGetString(GL_RENDERER));
@@ -83,10 +79,7 @@ double Window::time() const
 void Window::framebufferSize(int& width, int& height) const
 {
     glfwGetFramebufferSize(window_, &width, &height);
-    // glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED); //dont locking my cursor
 
-    if (width > 0 && height > 0)
-        glViewport(0, 0, width, height);
 }
 
 void Window::windowSize(int& width, int& height) const

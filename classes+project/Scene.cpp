@@ -1,8 +1,8 @@
 #include "Scene.h"
 #include "ObjLoader.h"
 
-#include <glm/glm.hpp> //for my matrix
-#include <glm/gtc/matrix_transform.hpp>
+#include <glm/glm.hpp> 
+#include <glm/gtc/matrix_transform.hpp> 
 
 #include <memory>
 #include <random>
@@ -67,7 +67,7 @@ std::vector<float> makeBoxVertices()
     return vertices;
 }
 
-} // namespace
+} 
 
 Scene::Scene()
 {
@@ -99,9 +99,9 @@ void Scene::loadModels()
     addModel("door", door, 8);
     addModel("table", table, 8);
     addModel("orangeChair", orangeChair, 8);
+    addModel("teren", terrainVertices, 8);
     const auto boxVertices = makeBoxVertices();
     addModel("classroomBox", boxVertices, 8);
-    addModel("teren", terrainVertices, 8);
 
     // SKYBOX CUBE
     const glm::vec3 cubeCorners[] = {
@@ -222,31 +222,24 @@ void Scene::createForest()
     std::uniform_real_distribution<float> treeScale(0.05f, 0.19f);
     std::uniform_real_distribution<float> bushScale(0.10f, 0.20f);
 
-    auto createForestObjects =
-        [&](const char* modelName, const char* shaderName, auto& randomScale, auto& objects)
+
+    auto createInstances = [&](const char* name, int count, auto& randomScale)
     {
-        for (int i = 0; i < 74; ++i)
+        std::vector<glm::mat4> matrices;
+        matrices.reserve(count);
+        for (int i = 0; i < count; ++i)
         {
-            DrawableObject object(&models_.at(modelName), &shaders_.at(shaderName));
-
-            auto transformation = std::make_shared<CompositeTransformation>();
-
-            transformation->add(std::make_shared<Translation>(
-                glm::vec3(randomX(generator), 0.0f, randomZ(generator))));
-
-            transformation->add(
-                std::make_shared<Rotation>(randomRotation(generator), glm::vec3(0.0f, 1.0f, 0.0f)));
-
-            transformation->add(std::make_shared<Scale>(glm::vec3(randomScale(generator))));
-
-            object.setTransformation(transformation);
-            object.setID(nextObjectID_++);
-            objects.push_back(object);
+            auto matrix = glm::translate(glm::mat4(1.0f),
+                glm::vec3(randomX(generator), 0.0f, randomZ(generator)));
+            matrix = glm::rotate(matrix, randomRotation(generator), glm::vec3(0, 1, 0));
+            matrix = glm::scale(matrix, glm::vec3(randomScale(generator)));
+            matrices.push_back(matrix);
         }
+        models_.at(name).setInstances(matrices);
     };
+    createInstances("tree", 74, treeScale);
+    createInstances("bushes", 1000, bushScale);
 
-    createForestObjects("tree", "treeShader", treeScale, trees_);
-    createForestObjects("bushes", "bushShader", bushScale, bushes_);
 }
 
 void Scene::createSolarSystem()
@@ -407,7 +400,8 @@ bool Scene::setScene(int scene)
     else if (currentScene_ == 11)
         camera_.moveHeight(-0.55f);
 
-    pendingMovingStart_.reset();
+    endPointDrag();
+    pendingMovingPoints_.clear();
     currentScene_ = scene;
     scale_ = 1.0f;
     return true;
@@ -432,7 +426,7 @@ void Scene::update(float movementX, float movementY, float scaleChange, float ti
 
 unsigned int Scene::allocateDrawID()
 {
-    if (nextDrawID_ > 255)
+    if (nextDrawID_ > Model::MaxObjectID)
         throw std::out_of_range("Too many objects for the 8-bit stencil buffer");
     return nextDrawID_++;
 }

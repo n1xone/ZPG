@@ -26,12 +26,25 @@ void Scene::updateClock()
     shaders_.at("clockShader").setUniform("timeSeconds", clockTime);
 }
 
+void Scene::applyLights(ShaderProgram& shader, const std::vector<Light>& lights)
+{
+    int count = static_cast<int>(lights.size());
+
+    if (count > Light::MAX_LIGHTS)
+        count = Light::MAX_LIGHTS;
+
+    shader.setUniform("lightCount", count);
+
+    for (int i = 0; i < count; i++)
+    {
+        lights[i].apply(shader, i);
+    }
+}
+
 void Scene::draw(float aspectRatio)
 {
     // Fixed draw order keeps the IDs stable between frames.
     nextDrawID_ = nextObjectID_;
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     camera_.setAspectRatio(aspectRatio);
 
     if (currentScene_ == 3 || currentScene_ == 6 || currentScene_ == 11)
@@ -111,10 +124,7 @@ void Scene::drawTriangleScene()
     modelMatrix = glm::scale(modelMatrix, glm::vec3(0.28f));
 
     shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
-    shader.setUniform("modelMatrix", modelMatrix);
-    shader.use();
-    drawModel("login");
-    ShaderProgram::unuse();
+    drawModel("login", shader, modelMatrix);
 }
 
 void Scene::drawSphereScene()
@@ -138,10 +148,7 @@ void Scene::drawSphereScene()
     modelMatrix = glm::scale(modelMatrix, glm::vec3(0.28f));
 
     shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
-    shader.setUniform("modelMatrix", modelMatrix);
-    shader.use();
-    drawModel("login");
-    ShaderProgram::unuse();
+    drawModel("login", shader, modelMatrix);
 }
 
 void Scene::drawForestScene()
@@ -151,41 +158,44 @@ void Scene::drawForestScene()
     auto& groundShader = shaders_.at("groundShader");
     auto& clockShader = shaders_.at("clockShader");
 
-    firefly_.position =
-        glm::vec3(1.8f * glm::sin(time_ * 0.65f), 0.45f + 0.20f * glm::sin(time_ * 1.6f),
-                  -2.5f + 0.8f * glm::cos(time_ * 0.55f));
+  
+
+    updateForestLights();
+
     // GROUND
     glm::mat4 groundM = glm::mat4(1.0f);
     groundM = glm::translate(groundM, glm::vec3(0.0f, -0.01f, -3.75f));
-    groundM = glm::rotate(groundM, glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-    groundM = glm::scale(groundM, glm::vec3(7.0f, 9.0f, 1.0f));
+    groundM = glm::scale(groundM, glm::vec3(4.2f, 1.0f, 5.4f));
 
     groundShader.setUniform("modelMatrix", groundM);
-    firefly_.apply(groundShader);
+    groundShader.setUniform("textureUnitID", 0);
+    grassTexture_->bind(0);
+    applyLights(groundShader, lights_);
     groundShader.use();
-    drawModel("square");
+    drawModel("plainUV");
     ShaderProgram::unuse();
 
-    // TREES + BUSHES
-    firefly_.apply(shaders_.at("treeShader"));
 
-    for (const auto& treeObject : trees_)
-        treeObject.draw(time_);
-
-    firefly_.apply(shaders_.at("bushShader"));
-
-    for (const auto& bushObject : bushes_)
-        bushObject.draw(time_);
+    // One draw call per vegetation model; matrices were uploaded at creation.
+    auto drawVegetation = [&](const char* modelName, const char* shaderName)
+    {
+        auto& vegetationShader = shaders_.at(shaderName);
+        applyLights(vegetationShader, lights_);
+        vegetationShader.setUniform("useInstancing", 1);
+        vegetationShader.use();
+        models_.at(modelName).drawInstanced(allocateDrawID());
+        ShaderProgram::unuse();
+        vegetationShader.setUniform("useInstancing", 0);
+    };
+    drawVegetation("tree", "treeShader");
+    drawVegetation("bushes", "bushShader");
 
     // LOGIN
     glm::mat4 modelMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(1.6f, 0.07f, 0.0f));
     modelMatrix = glm::scale(modelMatrix, glm::vec3(0.18f));
 
     shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
-    shader.setUniform("modelMatrix", modelMatrix);
-    shader.use();
-    drawModel("login");
-    ShaderProgram::unuse();
+    drawModel("login", shader, modelMatrix);
 
     // CLOCK
     glm::mat4 clockM = glm::mat4(1.0f);
@@ -193,11 +203,7 @@ void Scene::drawForestScene()
     clockM = glm::scale(clockM, glm::vec3(1.0f, 1.0f, -1.0f)); // clock without mirroring
     clockM = glm::scale(clockM, glm::vec3(0.2f * scale_));
 
-    clockShader.setUniform("modelMatrix", clockM);
-
-    clockShader.use();
-    drawModel("clock");
-    ShaderProgram::unuse();
+    drawModel("clock", clockShader, clockM);
 
     // CLOCK 2
     glm::mat4 clockM2 = glm::mat4(1.0f);
@@ -205,23 +211,45 @@ void Scene::drawForestScene()
     clockM2 = glm::scale(clockM2, glm::vec3(1.0f, 1.0f, -1.0f)); // clock without mirroring
     clockM2 = glm::scale(clockM2, glm::vec3(0.2f * scale_));
 
-    clockShader.setUniform("modelMatrix", clockM2);
+    drawModel("clock", clockShader, clockM2);
 
-    clockShader.use();
-    drawModel("clock");
-    ShaderProgram::unuse();
+    // MOON MODEL
+    const auto& moon = lights_[MoonLightIndex];
+    glm::mat4 moonM = glm::translate(glm::mat4(1.0f), moon.position);
+    moonM = glm::scale(moonM, glm::vec3(2.0f));
 
-    // FIREFLY
-
-    glm::mat4 sunM = glm::mat4(1.0f);
-    sunM = glm::translate(sunM, firefly_.position);
-    sunM = glm::scale(sunM, glm::vec3(0.02f));
-
-    sunShader.setUniform("modelMatrix", sunM);
+    sunShader.setUniform("modelMatrix", moonM);
+    sunShader.setUniform("fragmentColor", moon.color.x, moon.color.y, moon.color.z);
     sunShader.use();
     drawModel("sphere");
     ShaderProgram::unuse();
+
+    // DRAW FIREFLIES
+    for (const Light& light : lights_)
+    {
+        if (light.lightType != Light::Point)
+            continue;
+
+        glm::mat4 sunM = glm::mat4(1.0f);
+
+        sunM = glm::translate(sunM, light.position);
+        sunM = glm::scale(sunM, glm::vec3(0.02f));
+
+        sunShader.setUniform("modelMatrix", sunM);
+
+        sunShader.setUniform("fragmentColor",
+            light.color.x,
+            light.color.y,
+            light.color.z
+        );
+
+        sunShader.use();
+        drawModel("sphere");
+
+        ShaderProgram::unuse();
+    }
 }
+
 
 void Scene::drawLoginScene()
 {
@@ -233,10 +261,7 @@ void Scene::drawLoginScene()
     modelMatrix = glm::scale(modelMatrix, glm::vec3(scale_));
 
     shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
-    shader.setUniform("modelMatrix", modelMatrix);
-    shader.use();
-    drawModel("login");
-    ShaderProgram::unuse();
+    drawModel("login", shader, modelMatrix);
 }
 
 void Scene::drawSolarSystemScene()
@@ -307,10 +332,8 @@ void Scene::drawSolarSystemScene()
     modelMatrix = glm::rotate(modelMatrix, angleY_, glm::vec3(0.0f, 1.0f, 0.0f));
     modelMatrix = glm::scale(modelMatrix, glm::vec3(0.20f));
 
-    shader.setUniform("modelMatrix", modelMatrix);
-    shader.use();
-    drawModel("login");
-    ShaderProgram::unuse();
+    shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
+    drawModel("login", shader, modelMatrix);
 }
 
 void Scene::drawClockScene()
@@ -323,21 +346,15 @@ void Scene::drawClockScene()
     modelMatrix = glm::scale(modelMatrix, glm::vec3(1.0f, 1.0f, -1.0f));
     modelMatrix = glm::scale(modelMatrix, glm::vec3(0.7f * scale_));
 
-    clockShader.setUniform("modelMatrix", modelMatrix);
-
-    clockShader.use();
-    drawModel("clock"); // by 1 draw call
-    ShaderProgram::unuse();
+    drawModel("clock", clockShader, modelMatrix);
 
     // LOGIN
     glm::mat4 modelMatrix2 = glm::translate(glm::mat4(1.0f), glm::vec3(-1.24f, -0.65f, 0.0f));
     modelMatrix2 = glm::rotate(modelMatrix2, angleY_, glm::vec3(0.0f, 1.0f, 0.0f));
     modelMatrix2 = glm::scale(modelMatrix2, glm::vec3(0.20f));
 
-    shader.setUniform("modelMatrix", modelMatrix2);
-    shader.use();
-    drawModel("login");
-    ShaderProgram::unuse();
+    shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
+    drawModel("login", shader, modelMatrix2);
 }
 
 void Scene::drawLightingScene()
@@ -400,10 +417,8 @@ void Scene::drawLightingScene()
     modelMatrix5 = glm::rotate(modelMatrix5, angleY_, glm::vec3(0.0f, 1.0f, 0.0f));
     modelMatrix5 = glm::scale(modelMatrix5, glm::vec3(0.20f));
 
-    shader.setUniform("modelMatrix", modelMatrix5);
-    shader.use();
-    drawModel("login");
-    ShaderProgram::unuse();
+    shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
+    drawModel("login", shader, modelMatrix5);
 }
 
 void Scene::drawTextureScene()
@@ -573,11 +588,7 @@ void Scene::drawClassroomScene()
     modelMatrix = glm::scale(modelMatrix, glm::vec3(1.0f, 1.0f, -1.0f));
     modelMatrix = glm::scale(modelMatrix, glm::vec3(0.25f));
 
-    clockShader.setUniform("modelMatrix", modelMatrix);
-
-    clockShader.use();
-    drawModel("clock");
-    ShaderProgram::unuse();
+    drawModel("clock", clockShader, modelMatrix);
 
     auto drawClassroomBox =
         [&](const glm::vec3& position, const glm::vec3& size, const glm::vec3& color)
@@ -654,4 +665,48 @@ void Scene::drawTerrainScene()
         glm::vec3(1.0f),              // scale (X, Y, Z)
         "teren"                       // texture
     );
+}
+
+
+void Scene::updateForestLights()
+{
+    lights_[0].position = glm::vec3(
+        1.8f * glm::sin(time_ * 0.65f),
+        0.45f + 0.20f * glm::sin(time_ * 1.6f),
+        -2.5f + 0.8f * glm::cos(time_ * 0.55f)
+    );
+
+    lights_[1].position = glm::vec3(
+        3.8f * glm::sin(time_ * 0.25f),
+        0.65f + 0.20f * glm::sin(time_ * 1.6f),
+        -1.5f + 0.3f * glm::cos(time_ * 0.35f)
+    );
+
+    lights_[2].position = glm::vec3(
+        1.8f * glm::sin(time_ * 0.15f),
+        0.45f + 0.25f * glm::sin(time_ * 1.0f),
+        -1.8f + 0.1f * glm::cos(time_ * 0.35f)
+    );
+
+    // MOON: parallel rays travel from the visible moon toward the forest center.
+    auto& moon = lights_[MoonLightIndex];
+    const glm::vec3 moonToForest = glm::vec3(0.0f, -0.15f, -3.75f) - moon.position;
+    if (glm::length(moonToForest) > 0.0001f)
+        moon.direction = glm::normalize(moonToForest);
+
+    // FLASHLIGHT
+    glm::mat4 invView = glm::inverse(camera_.getViewMatrix());
+    auto& flashlight = lights_[FlashlightIndex];
+    flashlight.position = glm::vec3(invView[3]);
+    flashlight.direction = glm::normalize(-glm::vec3(invView[2]));
+    flashlight.intensity = flashlightEnabled_ ? 3.0f : 0.0f;
+}
+
+void Scene::drawModel(const std::string& name, ShaderProgram& shader,
+                      const glm::mat4& modelMatrix)
+{
+    shader.setUniform("modelMatrix", modelMatrix);
+    shader.use();
+    drawModel(name);
+    ShaderProgram::unuse();
 }

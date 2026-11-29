@@ -29,8 +29,6 @@ void main()
         specularFactor = pow(max(dot(V, R), 0.0), 32.0);
     }
 
-    //vec3 R = reflect(-L, N);
-    //float specularFactor = pow(max(dot(V, R), 0.0), 1.0); 
 
     vec3 specular = 0.75 * specularFactor * vec3(1.0);
     FragColor = vec4(ambient + diffuse + specular, 1.0);

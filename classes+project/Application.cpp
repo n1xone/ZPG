@@ -1,12 +1,14 @@
 #include "Application.h"
 
+#include <cstdio>
+
 void Application::run()
 {
     glEnable(GL_DEPTH_TEST);
 
     glEnable(GL_STENCIL_TEST);
     glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-    glStencilMask(0xFF);
+    glStencilMask(0xFF); //stencil stores per-pixel tags used to control where drawing is allowed
 
     double lastTime = window_.time();
 
@@ -16,6 +18,7 @@ void Application::run()
 
     bool wasLeftPressed = false;
     bool wasDeletePressed = false;
+
     while (!window_.shouldClose())
     {
         const double currentTime = window_.time();
@@ -43,13 +46,26 @@ void Application::run()
             requestPick();
         }
 
+        if (!leftPressed)
+            scene_.endPointDrag();
+
         wasLeftPressed = leftPressed;
 
         lastTime = currentTime;
         updateScene(deltaTime, static_cast<float>(currentTime), mouseDeltaX, mouseDeltaY);
+        if (leftPressed)
+        {
+            int ww, wh, bw, bh;
+            window_.windowSize(ww, wh);
+            window_.framebufferSize(bw, bh);
+            if (ww > 0 && wh > 0)
+                scene_.updatePointDrag(static_cast<int>(mouseX * bw / ww),
+                    bh - 1 - static_cast<int>(mouseY * bh / wh), bw, bh);
+        }
         drawFrame();
 
         const bool deletePressed = window_.isKeyPressed(GLFW_KEY_DELETE);
+
         if (deletePressed && !wasDeletePressed)
             deleteSelectedObject();
         wasDeletePressed = deletePressed;
@@ -79,6 +95,20 @@ void Application::updateScene(float deltaTime, float time, float mouseDeltaX, fl
         scaleChange -= step;
     if (window_.isKeyPressed(GLFW_KEY_E))
         scaleChange += step;
+        
+    bool fPressed = window_.isKeyPressed(GLFW_KEY_F);
+    if (fPressed && !fWasPressed_)
+    {
+        scene_.toggleFlashlight();
+    }
+
+    fWasPressed_ = fPressed;
+
+    // Support both the main keyboard and the numeric keypad.
+    if (window_.isKeyPressed(GLFW_KEY_MINUS) || window_.isKeyPressed(GLFW_KEY_KP_SUBTRACT))
+        scene_.setFlashlightSoft(false);
+    if (window_.isKeyPressed(GLFW_KEY_EQUAL) || window_.isKeyPressed(GLFW_KEY_KP_ADD))
+        scene_.setFlashlightSoft(true);
 
     selectScene();
 
@@ -96,6 +126,7 @@ void Application::drawFrame()
         glStencilMask(0xFF);
         glClearStencil(0);
 
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
         scene_.draw(static_cast<float>(width) / height);
@@ -166,9 +197,9 @@ void Application::pickObject()
     GLuint index = 0;
     GLfloat depth = 1.0f;
 
-    glReadPixels(x, y, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_INT, &index);
+    glReadPixels(x, y, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_INT, &index); //index
 
-    glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+    glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth); //depth
 
     handlePick(index, depth, x, y, bufferW, bufferH);
 }
@@ -180,6 +211,11 @@ void Application::handlePick(unsigned int index, float depth, int x, int y, int 
 
     if (!placingMoving && !placingTree)
     {
+        if (scene_.beginPointDrag(x, y, width, height))
+        {
+            selectedID_ = 0;
+            return;
+        }
         selectedID_ = index;
         printf("Selected object ID: %u, depth: %f\n", index, depth);
         glm::vec3 position;
@@ -202,13 +238,19 @@ void Application::handlePick(unsigned int index, float depth, int x, int y, int 
     if (placingMoving)
     {
         const auto result = scene_.setMovingPoint(position);
-        if (result == Scene::MovingPointResult::StartSelected)
-            printf("Point A selected. M + click another point to add a moving object.\n");
+
+        if (result == Scene::MovingPointResult::PointSelected)
+        {
+            printf("Control point selected. M + click until 4 points are selected.\n");
+        }
         else if (result == Scene::MovingPointResult::Created)
-            printf("New moving object added!\n");
+        {
+            printf("Bezier moving object created!\n");
+        }
         else
-            printf(
-                "Cannot add: choose a different point or delete a placed object to free an ID.\n");
+        {
+            printf("Cannot add moving object.\n");
+        }
     }
     else if (placingTree)
     {

@@ -6,9 +6,14 @@
 #include <algorithm>
 #include <cmath>
 
-Camera::Camera()
-    : eye_(0.0f, 0.11f, 3.0f), target_(0.0f, 0.0f, -1.0f), up_(0.0f, 1.0f, 0.0f), viewMatrix_(1.0f),
-      projectionMatrix_(1.0f), alpha_(glm::radians(90.0f)), fi_(glm::radians(-90.0f))
+Camera::Camera(): 
+        eye_(0.0f, 0.11f, 3.0f), 
+        target_(0.0f, 0.0f, -1.0f), 
+        up_(0.0f, 1.0f, 0.0f), 
+        viewMatrix_(1.0f),
+        projectionMatrix_(1.0f), 
+        alpha_(glm::radians(90.0f)), 
+        fi_(glm::radians(-90.0f))
 {
     updateTarget();
     updateViewMatrix();
@@ -42,12 +47,14 @@ void Camera::updateViewMatrix() // camera look to
 void Camera::updateProjectionMatrix()
 {
     projectionMatrix_ = glm::perspective(glm::radians(60.0f), aspectRatio_,
-                                         // 1000.0f / 800.0f, // Incorrect: fixed aspect ratio
                                          0.1f, 100.0f);
 }
 
 void Camera::moveHeight(float distance)
 {
+    if (distance == 0.0f)
+        return;
+
     eye_.y += distance;
     updateViewMatrix();
     notifyShaders();
@@ -55,6 +62,9 @@ void Camera::moveHeight(float distance)
 
 void Camera::moveForward(float distance) // move forward + back
 {
+    if (distance == 0.0f)
+        return;
+
     // Walking on the ground, not flying up/down.
     glm::vec3 forward(target_.x, 0.0f, target_.z);
 
@@ -67,6 +77,9 @@ void Camera::moveForward(float distance) // move forward + back
 
 void Camera::moveRight(float distance) // move right + left
 {
+    if (distance == 0.0f)
+        return;
+
     glm::vec3 forward(target_.x, 0.0f, target_.z);
 
     if (glm::length(forward) > 0.0001f)
@@ -82,6 +95,9 @@ void Camera::moveRight(float distance) // move right + left
 
 void Camera::rotate(float mouseX, float mouseY)
 {
+    if (mouseX == 0.0f && mouseY == 0.0f)
+        return;
+
     const float sensitivity = 0.0025f;
 
     fi_ += mouseX * sensitivity;

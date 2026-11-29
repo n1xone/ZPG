@@ -24,7 +24,6 @@ void main()
         localNormal = normalize(position);
 
     worldNormal = normalize(transpose(inverse(mat3(modelMatrix))) * localNormal);
-    //worldNormal = localNormal; //for testing problem of normal
 
     objectColor = (useModelColor > 0.5) ? vertexData : vec3(0.385, 0.647, 0.812);
     cameraPosition = vec3(inverse(viewMatrix)[3]);
