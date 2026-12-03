@@ -16,13 +16,13 @@ void Application::run()
     double lastMouseY;
     window_.cursorPosition(lastMouseX, lastMouseY);
 
-    bool wasLeftPressed = false;
+    bool wasLeftPressed = false;  //for long pressing
     bool wasDeletePressed = false;
 
     while (!window_.shouldClose())
     {
         const double currentTime = window_.time();
-        const float deltaTime = static_cast<float>(currentTime - lastTime);
+        const float deltaTime = static_cast<float>(currentTime - lastTime);//independent fps 
 
         double mouseX;
         double mouseY;
@@ -31,7 +31,7 @@ void Application::run()
         float mouseDeltaX = static_cast<float>(mouseX - lastMouseX);
         float mouseDeltaY = static_cast<float>(mouseY - lastMouseY);
 
-        if (!window_.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT))
+        if (!window_.isMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT)) 
         {
             mouseDeltaX = 0.0f;
             mouseDeltaY = 0.0f;
@@ -46,16 +46,17 @@ void Application::run()
             requestPick();
         }
 
-        if (!leftPressed)
+        if (!leftPressed) // stop dragging when the left mouse button is released
             scene_.endPointDrag();
 
         wasLeftPressed = leftPressed;
 
         lastTime = currentTime;
         updateScene(deltaTime, static_cast<float>(currentTime), mouseDeltaX, mouseDeltaY);
-        if (leftPressed)
+        
+        if (leftPressed)   //for moving my bezier points
         {
-            int ww, wh, bw, bh;
+            int ww, wh, bw, bh; //window width , height + buffer width, height
             window_.windowSize(ww, wh);
             window_.framebufferSize(bw, bh);
             if (ww > 0 && wh > 0)
@@ -129,7 +130,7 @@ void Application::drawFrame()
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
-        scene_.draw(static_cast<float>(width) / height);
+        scene_.draw(static_cast<float>(width) / height); //aspect ratio (to avoid object deformation when window)
 
         if (pickRequested_)
         {
@@ -148,7 +149,7 @@ void Application::selectScene()
     } shortcuts[] = {
         {GLFW_KEY_1, 1},   {GLFW_KEY_2, 2},   {GLFW_KEY_3, 3},   {GLFW_KEY_4, 4}, {GLFW_KEY_5, 5},
         {GLFW_KEY_6, 6},   {GLFW_KEY_7, 7},   {GLFW_KEY_8, 8},   {GLFW_KEY_9, 9}, {GLFW_KEY_0, 0},
-        {GLFW_KEY_F1, 10}, {GLFW_KEY_F2, 11}, {GLFW_KEY_F3, 12},
+        {GLFW_KEY_F1, 10}, {GLFW_KEY_F2, 11}, {GLFW_KEY_F3, 12},{GLFW_KEY_F4, 13},
     };
     for (const auto& shortcut : shortcuts)
         if (window_.isKeyPressed(shortcut.key) && scene_.setScene(shortcut.scene))
@@ -188,6 +189,7 @@ void Application::pickObject()
     if (windowW <= 0 || windowH <= 0 || bufferW <= 0 || bufferH <= 0)
         return;
 
+    // Convert window coordinates to framebuffer coordinates and flip the Y axis for OpenGL
     int x = static_cast<int>(clickX_ * bufferW / windowW);
     int y = bufferH - 1 - static_cast<int>(clickY_ * bufferH / windowH);
 
@@ -219,6 +221,7 @@ void Application::handlePick(unsigned int index, float depth, int x, int y, int 
         selectedID_ = index;
         printf("Selected object ID: %u, depth: %f\n", index, depth);
         glm::vec3 position;
+
         if (scene_.screenToWorld(x, y, depth, width, height, position))
             printf("unProject [%f, %f, %f]\n", position.x, position.y, position.z);
         return;
@@ -235,7 +238,8 @@ void Application::handlePick(unsigned int index, float depth, int x, int y, int 
         return;
 
     printf("unProject [%f, %f, %f]\n", position.x, position.y, position.z);
-    if (placingMoving)
+
+    if (placingMoving) //press M to  Bezier
     {
         const auto result = scene_.setMovingPoint(position);
 
@@ -252,7 +256,7 @@ void Application::handlePick(unsigned int index, float depth, int x, int y, int 
             printf("Cannot add moving object.\n");
         }
     }
-    else if (placingTree)
+    else if (placingTree) //press T to place tree
     {
         printf(scene_.addTreeAt(position)
                    ? "Tree placed!\n"

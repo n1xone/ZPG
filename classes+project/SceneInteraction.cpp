@@ -8,7 +8,7 @@
 namespace
 {
 constexpr float ControlPointScale = 0.08f;
-constexpr float ControlPointPickRadius = 14.0f;
+constexpr float ControlPointPickRadius = 34.0f;
 
 glm::vec3 evaluateCubicBezier(const std::array<glm::vec3, 4>& points, float t)
 {
@@ -24,8 +24,7 @@ glm::vec3 evaluateCubicBezier(const std::array<glm::vec3, 4>& points, float t)
 }
 }
 
-bool Scene::screenToWorld(int x, int y, float depth, int width, int height,
-                          glm::vec3& position) const
+bool Scene::screenToWorld(int x, int y, float depth, int width, int height,glm::vec3& position) const
 {
     if (width <= 0 || height <= 0 || x < 0 || x >= width || y < 0 || y >= height ||
         !std::isfinite(depth) || depth < 0.0f || depth >= 1.0f)
@@ -45,7 +44,7 @@ bool Scene::screenToWorld(int x, int y, float depth, int width, int height,
 
 bool Scene::supportsPlacement() const
 {
-    return currentScene_ == 3 || currentScene_ == 11 || currentScene_ == 12;
+    return currentScene_ == 3 || currentScene_ == 11 || currentScene_ == 12|| currentScene_ == 10;
 }
 
 unsigned int Scene::allocatePlacedID() const
@@ -119,7 +118,8 @@ bool Scene::removePlacedObject(unsigned int id)
     const auto object =
         std::find_if(placedObjects_.begin(), placedObjects_.end(), [&](const PlacedObject& item)
                      { return item.scene == currentScene_ && item.id == id; });
-    if (object == placedObjects_.end())
+
+    if (object == placedObjects_.end()) 
         return false;
 
     if (dragOwner_ == id)
@@ -134,7 +134,16 @@ void Scene::drawPlacedObjects()
     if (!supportsPlacement())
         return;
 
-    Light sunlight{glm::vec3(0.0f, 15.0f, -3.0f), glm::vec3(1.0f), 2.5f, 1.0f, 0.0f, 0.0f};
+    Light sunlight{
+        glm::vec3(0.0f),                // position (unused)
+        glm::vec3(1.0f, 0.95f, 0.85f), // color
+        1.2f,                          // intensity
+        1.0f,                          // constant
+        0.0f,                          // linear
+        0.0f,                          // quadratic
+        Light::Directional,            // type
+        glm::vec3(0.4f, -1.0f, -0.5f)  // direction
+    };
     auto& treeShader = shaders_.at("treeShader");
     if (currentScene_ != 3)
     {
@@ -149,16 +158,16 @@ void Scene::drawPlacedObjects()
         matrix = glm::scale(matrix, glm::vec3(ControlPointScale));
         auto& shader = shaders_.at("basic");
         shader.setUniform("modelMatrix", matrix);
-        shader.setUniform("fragmentColor", 0.1f, 0.8f, 1.0f);
+        shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
         shader.use();
         models_.at("sphere").draw(id);
         ShaderProgram::unuse();
     };
 
-    for (const auto& point : pendingMovingPoints_)
+    for (const auto& point : pendingMovingPoints_) //4 bezier points with id 0
         drawControlPoint(point, 0);
 
-    for (const auto& object : placedObjects_)
+    for (const auto& object : placedObjects_)  //4 points with id of the object
         if (object.scene == currentScene_ && object.kind == PlacedKind::MovingObject)
             for (const auto& point : object.bezierPoints)
                 drawControlPoint(point, object.id);
@@ -186,12 +195,12 @@ void Scene::drawPlacedObjects()
 
 
         auto matrix = glm::translate(glm::mat4(1.0f), position);
-        matrix = glm::scale(matrix, glm::vec3(moving ? 0.14f : 0.36f));
+        matrix = glm::scale(matrix, glm::vec3(moving ? 0.14f : 0.26f));
         auto& shader = moving ? shaders_.at("basic") : treeShader;
-        shader.setUniform("modelMatrix", matrix);
+        shader.setUniform("modelMatrix", matrix); 
 
         if (moving)
-            shader.setUniform("fragmentColor", 1.0f, 0.25f, 0.15f);
+            shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
 
         shader.use();
         models_.at(moving ? "alien" : "tree").draw(object.id);

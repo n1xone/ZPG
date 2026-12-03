@@ -30,6 +30,7 @@
 #include "models/Table.h"
 #include "models/OrangeChair.h"
 #include "models/teren.h"
+#include "models/suzi_smooth.h"
 
 namespace
 { // created by Nikita Chervinskyi
@@ -55,6 +56,7 @@ std::vector<float> makeBoxVertices()
     const glm::vec3 corners[] = {{-0.5f, -0.5f, -0.5f}, {0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, -0.5f},
                                  {-0.5f, 0.5f, -0.5f},  {-0.5f, -0.5f, 0.5f}, {0.5f, -0.5f, 0.5f},
                                  {0.5f, 0.5f, 0.5f},    {-0.5f, 0.5f, 0.5f}};
+                                 
     const int indices[] = {0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 4, 7, 0, 7, 3,
                            1, 2, 6, 1, 6, 5, 3, 7, 6, 3, 6, 2, 0, 1, 5, 0, 5, 4};
     std::vector<float> vertices;
@@ -102,6 +104,7 @@ void Scene::loadModels()
     addModel("teren", terrainVertices, 8);
     const auto boxVertices = makeBoxVertices();
     addModel("classroomBox", boxVertices, 8);
+    addModel("suzi_smooth", suziSmooth, 6);
 
     // SKYBOX CUBE
     const glm::vec3 cubeCorners[] = {
@@ -213,14 +216,14 @@ void Scene::loadShaders()
 void Scene::createForest()
 {
     // FOREST
-    std::mt19937 generator(42);
+    std::mt19937 generator(std::random_device{}());
 
     std::uniform_real_distribution<float> randomX(-4.0f, 4.0f);
     std::uniform_real_distribution<float> randomZ(-9.0f, 1.5f);
     std::uniform_real_distribution<float> randomRotation(0.0f, glm::radians(360.0f));
 
-    std::uniform_real_distribution<float> treeScale(0.05f, 0.19f);
-    std::uniform_real_distribution<float> bushScale(0.10f, 0.20f);
+    std::uniform_real_distribution<float> treeScale(0.03f, 0.20f);
+    std::uniform_real_distribution<float> bushScale(0.05f, 0.25f);
 
 
     auto createInstances = [&](const char* name, int count, auto& randomScale)
@@ -248,8 +251,7 @@ void Scene::createSolarSystem()
     const glm::vec3 yAxis(0.0f, 1.0f, 0.0f);
 
     auto systemTransform = std::make_shared<CompositeTransformation>();
-    systemTransform->add(
-        std::make_shared<Rotation>(glm::radians(15.0f), glm::vec3(1.0f, 0.0f, 0.0f)));
+    systemTransform->add(std::make_shared<Rotation>(glm::radians(15.0f), glm::vec3(1.0f, 0.0f, 0.0f)));
 
     // Common function for creating solar objects
     auto createSolarBody = [&](const char* modelName, const char* shaderName,
@@ -314,26 +316,23 @@ void Scene::loadTextures()
         "textures/skybox/negy.jpg", "textures/skybox/posz.jpg", "textures/skybox/negz.jpg"});
 }
 
-void Scene::addShader(const std::string& name, const std::string& vertexName,
-                      const std::string& fragmentName)
+void Scene::addShader(const std::string& name, const std::string& vertexName, const std::string& fragmentName)
 {
     const std::string vertexPath = "shaders/" + vertexName + ".vert";
-    const std::string fragmentPath =
-        "shaders/" + (fragmentName.empty() ? vertexName : fragmentName) + ".frag";
+    const std::string fragmentPath = "shaders/" + (fragmentName.empty() ? vertexName : fragmentName) + ".frag";
     shaders_.try_emplace(name, vertexPath.c_str(), fragmentPath.c_str());
 }
 
-void Scene::loadTextured(const std::string& name, const std::string& fileName,
-                         const std::string& extension)
+void Scene::loadTextured(const std::string& name, const std::string& fileName, const std::string& extension)
 {
     if (textures_.count(name))
         throw std::runtime_error("Texture name already loaded: " + name);
+
     const std::string path = "textures/" + fileName + "." + extension;
     textures_.emplace(name, std::make_unique<Texture2D>(path.c_str()));
 }
 
-void Scene::loadTextured(const std::string& name, const std::string& fileName, float height,
-                         const std::string& textureExtension)
+void Scene::loadTextured(const std::string& name, const std::string& fileName, float height, const std::string& textureExtension)
 {
     if (models_.count(name))
         throw std::runtime_error("Model name already loaded: " + name);
@@ -407,8 +406,7 @@ bool Scene::setScene(int scene)
     return true;
 }
 
-void Scene::update(float movementX, float movementY, float scaleChange, float time, float mouseX,
-                   float mouseY)
+void Scene::update(float movementX, float movementY, float scaleChange, float time, float mouseX, float mouseY)
 {
     camera_.rotate(mouseX, mouseY);
 

@@ -95,14 +95,13 @@ std::vector<float> loadTexturedObj(const char* path, float height)
     }
     catch (const std::exception& error)
     {
-        throw std::runtime_error(std::string(path) + ":" + std::to_string(lineNumber) + ": " +
-                                 error.what());
+        throw std::runtime_error(std::string(path) + ":" + std::to_string(lineNumber) + ": " + error.what());
     }
     // Center horizontally and place the feet on y=0, preserving proportions.
     const glm::vec3 origin((low.x + high.x) / 2, low.y, (low.z + high.z) / 2);
     const float scale = height / (high.y - low.y);
     for (size_t i = 0; i < vertices.size(); i += 8)
-        for (int axis = 0; axis < 3; ++axis)
+        for (int axis = 0; axis < 3; ++axis) 
             vertices[i + axis] = (vertices[i + axis] - origin[axis]) * scale;
     return vertices;
 }

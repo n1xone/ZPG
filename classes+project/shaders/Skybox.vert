@@ -14,8 +14,7 @@ void main()
     // Remove camera translation
     mat4 rotationView = mat4(mat3(viewMatrix));
 
-    vec4 clipPosition =
-        projectionMatrix * rotationView * vec4(position, 1.0);
+    vec4 clipPosition = projectionMatrix * rotationView * vec4(position, 1.0);
 
     // Put skybox at maximum depth
     gl_Position = clipPosition.xyww;

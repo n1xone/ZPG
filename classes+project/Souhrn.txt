@@ -1,9 +1,0 @@
-1. Kubicka Bezierova krivka — Splneno
-Objekt se pohybuje po kubicke Bezierove krivce zadane ctyrmi body pomoci M + kliknuti. Body jsou zobrazeny jako koule a lze je presouvat levym tlacitkem mysi, cimz se meni trajektorie.
-
-2. Bezierova spline krivka — Nesplneno
-
-3. Derivace Bezierovy krivky — Nesplneno
-
-4. Vykreslovani pomoci instancovani — Castecne splneno
-Stromy a kere se vykresluji pomoci glDrawArraysInstanced. Matice instanci jsou ulozeny v samostatnem VBO. Scena obsahuje 74 stromu a 1000 keru; trava a demonstrace 10000 instanci chybi.

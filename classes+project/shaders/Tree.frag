@@ -31,7 +31,7 @@ out vec4 FragColor;
 void main()
 {
     vec3 N = normalize(worldNormal);
-    vec3 ambient = 0.02 * treeColor;
+    vec3 ambient = 0.20 * treeColor;
     vec3 totalLight = vec3(0.0);
 
     for (int i = 0; i < lightCount && i < MAX_LIGHTS; ++i)
@@ -50,6 +50,7 @@ void main()
             // Point Light and Spot Light.
             vec3 offset = lights[i].position - worldPosition;
             float distanceToLight = length(offset);
+
             L = offset / max(distanceToLight, 0.0001);
 
             attenuation = 1.0 / max(
@@ -63,6 +64,7 @@ void main()
             {
                 // Spot Light: compare the light direction with light-to-fragment.
                 float theta = dot(normalize(lights[i].direction), -L);
+                
                 float epsilon = max(
                     lights[i].innerCutoff - lights[i].outerCutoff,
                     0.0001

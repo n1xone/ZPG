@@ -16,10 +16,10 @@ public:
     void use() const;
     static void unuse();
 
-    void setUniform(const char* name, float value) const;
-    void setUniform(const char* name, float x, float y, float z) const;
-    void setUniform(const char* name, const glm::mat4& matrix) const;
-    void setUniform(const char* name, int value) const;
+    void setUniform(const char* name, float value) const; //time, intensity, scale
+    void setUniform(const char* name, float x, float y, float z) const; // position, color, direction
+    void setUniform(const char* name, const glm::mat4& matrix) const; // model, view, projection
+    void setUniform(const char* name, int value) const; //light count, texture unit, flag
 
 private:
     static GLuint compile(GLenum type, const char* path);

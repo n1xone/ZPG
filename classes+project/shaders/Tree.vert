@@ -31,6 +31,7 @@ void main()
     }
 
     mat4 model = useInstancing ? instanceMatrix : modelMatrix;
+    
     vec4 worldPos = model * vec4(position, 1.0);
     worldPosition = worldPos.xyz;
 

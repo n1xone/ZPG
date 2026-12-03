@@ -9,8 +9,7 @@ public:
     static constexpr unsigned int MaxObjectID = 255;
 
     // Vertices contain position and color (or normal), optionally followed by normals.
-    Model(const float* vertices, GLsizeiptr sizeInBytes, int floatsPerVertex = 6,
-          int attributeOffset = 3);
+    Model(const float* vertices, GLsizeiptr sizeInBytes, int floatsPerVertex = 6, int attributeOffset = 3);
     ~Model();
 
     Model(const Model&) = delete;

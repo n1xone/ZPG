@@ -37,7 +37,7 @@ private:
 
     float alpha_;
     float fi_;
-    float aspectRatio_ = 4.0f / 3.0f;
+    float aspectRatio_ = 16.0f / 9.0f;
 
-    std::vector<ShaderProgram*> shaders_;
+    std::vector<ShaderProgram*> shaders_; //observer subscribers
 };

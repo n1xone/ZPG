@@ -43,7 +43,7 @@ void Scene::applyLights(ShaderProgram& shader, const std::vector<Light>& lights)
 
 void Scene::draw(float aspectRatio)
 {
-    // Fixed draw order keeps the IDs stable between frames.
+    //draw order keeps the IDs stable between frames.
     nextDrawID_ = nextObjectID_;
     camera_.setAspectRatio(aspectRatio);
 
@@ -91,6 +91,9 @@ void Scene::draw(float aspectRatio)
     case 12:
         drawTerrainScene();
         break;
+    case 13:
+        drawMyTestScene();
+        break;
     }
 
     if (supportsPlacement())
@@ -107,8 +110,7 @@ void Scene::drawTriangleScene()
 
     transformation->add(std::make_shared<Translation>(glm::vec3(0.5f, 0.0f, 0.0f)));
 
-    transformation->add(
-        std::make_shared<Rotation>(glm::radians(45.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
+    transformation->add(std::make_shared<Rotation>(glm::radians(45.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
 
     DrawableObject triangle(&models_.at("triangle"), &shaders_.at("basic"));
     triangle.setTransformation(transformation);
@@ -159,7 +161,6 @@ void Scene::drawForestScene()
     auto& clockShader = shaders_.at("clockShader");
 
   
-
     updateForestLights();
 
     // GROUND
@@ -461,7 +462,7 @@ void Scene::drawTextureScene()
 
     modelMatrix3 = glm::translate(modelMatrix3, glm::vec3(0.0f, -1.15f, -1.0f));
     modelMatrix3 = glm::rotate(modelMatrix3, glm::radians(65.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-    modelMatrix3 = glm::scale(modelMatrix3, glm::vec3(0.65f));
+    modelMatrix3 = glm::scale(modelMatrix3, glm::vec3(1.65f));
 
     ShaderProgram& mixShader = shaders_.at("mixShader");
 
@@ -667,6 +668,19 @@ void Scene::drawTerrainScene()
     );
 }
 
+void Scene::drawMyTestScene(){
+    drawSkybox();
+    
+    auto& shader = shaders_.at("basic");
+
+    // Suzi
+    glm::mat4 modelMatrix = glm::mat4(1.0f);
+    modelMatrix = glm::scale(modelMatrix, glm::vec3(scale_));
+    shader.setUniform("fragmentColor", 1.0f, 1.0f, 1.0f);
+    
+    drawModel("suzi_smooth", shader, modelMatrix);
+}
+
 
 void Scene::updateForestLights()
 {
@@ -702,8 +716,7 @@ void Scene::updateForestLights()
     flashlight.intensity = flashlightEnabled_ ? 3.0f : 0.0f;
 }
 
-void Scene::drawModel(const std::string& name, ShaderProgram& shader,
-                      const glm::mat4& modelMatrix)
+void Scene::drawModel(const std::string& name, ShaderProgram& shader, const glm::mat4& modelMatrix)
 {
     shader.setUniform("modelMatrix", modelMatrix);
     shader.use();

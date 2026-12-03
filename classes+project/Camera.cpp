@@ -44,10 +44,9 @@ void Camera::updateViewMatrix() // camera look to
     viewMatrix_ = glm::lookAt(eye_, eye_ + target_, up_);
 }
 
-void Camera::updateProjectionMatrix()
+void Camera::updateProjectionMatrix() //my FOV, aspect ratio, near and far planes
 {
-    projectionMatrix_ = glm::perspective(glm::radians(60.0f), aspectRatio_,
-                                         0.1f, 100.0f);
+    projectionMatrix_ = glm::perspective(glm::radians(60.0f),aspectRatio_, 0.1f, 100.0f);
 }
 
 void Camera::moveHeight(float distance)
@@ -100,8 +99,8 @@ void Camera::rotate(float mouseX, float mouseY)
 
     const float sensitivity = 0.0025f;
 
-    fi_ += mouseX * sensitivity;
-    alpha_ += mouseY * sensitivity;
+    fi_ += mouseX * sensitivity;  //horizontal rotation
+    alpha_ += mouseY * sensitivity; //vertical rotation
 
     alpha_ = std::clamp(alpha_, glm::radians(5.0f), glm::radians(175.0f));
 

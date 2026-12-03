@@ -1,8 +1,7 @@
 #include "Model.h"
 #include <stdexcept>
 
-Model::Model(const float* vertices, GLsizeiptr sizeInBytes, int floatsPerVertex,
-             int attributeOffset)
+Model::Model(const float* vertices, GLsizeiptr sizeInBytes, int floatsPerVertex, int attributeOffset)
     : vertexCount_(static_cast<GLsizei>(sizeInBytes / sizeof(float) / floatsPerVertex))
 {
     glGenBuffers(1, &vbo_);
@@ -21,8 +20,7 @@ Model::Model(const float* vertices, GLsizeiptr sizeInBytes, int floatsPerVertex,
     {
         glEnableVertexAttribArray(2);
 
-        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float),
-                              reinterpret_cast<void*>(6 * sizeof(float)));
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(6 * sizeof(float)));
     }
 }
 
@@ -50,8 +48,7 @@ void Model::setInstances(const std::vector<glm::mat4>& matrices)
     if (!instanceVbo_) glGenBuffers(1, &instanceVbo_);
     glBindVertexArray(vao_);
     glBindBuffer(GL_ARRAY_BUFFER, instanceVbo_);
-    glBufferData(GL_ARRAY_BUFFER, matrices.size() * sizeof(glm::mat4),
-                 matrices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, matrices.size() * sizeof(glm::mat4), matrices.data(), GL_STATIC_DRAW);
     for (GLuint column = 0; column < 4; ++column)
     {
         GLuint location = 3 + column;

@@ -12,13 +12,17 @@ out vec4 FragColor;
 void main()
 {
     vec3 N = normalize(worldNormal);
+
     if (useFlatNormal > 0.5)
         N = normalize(cross(dFdx(worldPosition), dFdy(worldPosition)));
 
     vec3 L = normalize(lightPosition - worldPosition);
+
     vec3 V = normalize(cameraPosition - worldPosition);
 
     float diffuseFactor = max(dot(N, L), 0.0);
+    //float diffuseFactor = dot(N, L); //no light back side
+    
     vec3 ambient = 0.18 * objectColor;
     vec3 diffuse = 0.82 * diffuseFactor * objectColor;
 
